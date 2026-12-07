@@ -4,11 +4,29 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useSimilarList } from '@/lib/base-candidates'
 import { PASS_REASONS, type PassReason } from '@/lib/decisions'
 import { invokeFunction } from '@/lib/functions'
+import { isPassed, reasonCounts } from '@/lib/pass-history'
 import { cn } from '@/lib/utils'
 
-export function PassDialog({ rfpId, open, onOpenChange }: { rfpId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+/** Past passes on RFPs close to this one (half or more of the tags match), so the team sees what it decided before. */
+const CLOSE_PERCENT = 50
+
+function SimilarPasses({ rfpId, year }: { rfpId: string; year: number }) {
+  const list = useSimilarList(rfpId, year, { limit: 20 })
+  const passes = list.ranked.filter((m) => isPassed(m.item) && m.percent >= CLOSE_PERCENT)
+  if (passes.length === 0) return null
+  const reasons = reasonCounts(passes.map((m) => m.item))
+  return (
+    <p className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground">
+      You've passed on {passes.length} similar RFP{passes.length === 1 ? '' : 's'} before
+      {reasons.length > 0 && `: ${reasons.map((r) => `${r.reason} ×${r.count}`).join(', ')}`}.
+    </p>
+  )
+}
+
+export function PassDialog({ rfpId, year, open, onOpenChange }: { rfpId: string; year: number; open: boolean; onOpenChange: (open: boolean) => void }) {
   const queryClient = useQueryClient()
   const [reasons, setReasons] = useState<PassReason[]>([])
   const [note, setNote] = useState('')
@@ -38,6 +56,8 @@ export function PassDialog({ rfpId, open, onOpenChange }: { rfpId: string; open:
           <DialogTitle>Pass on this RFP?</DialogTitle>
           <DialogDescription>It moves to Closed · Passed, and its Drive folder moves to _DEAD Opportunities unless the client has another open RFP. You can reopen it later.</DialogDescription>
         </DialogHeader>
+
+        {open && <SimilarPasses rfpId={rfpId} year={year} />}
 
         <fieldset className="space-y-2">
           <legend className="pb-2 text-sm font-semibold">

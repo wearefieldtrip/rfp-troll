@@ -41,7 +41,7 @@ export function DecisionButtons({ rfp, scoreText, enabled, proposalOnly = false,
       {enabled && postFirst && <p className="text-sm text-muted-foreground">Post it to Slack so the team can see it, then move forward. Or pass.</p>}
       <SlackDialog rfpId={rfp.id} alreadyPosted={false} open={posting} onOpenChange={setPosting} />
       <MoveForwardDialog rfp={rfp} scoreText={scoreText} open={moving} onOpenChange={setMoving} proposalOnly={proposalOnly} withoutAnswers={withoutAnswers} />
-      <PassDialog rfpId={rfp.id} open={passing} onOpenChange={setPassing} />
+      <PassDialog rfpId={rfp.id} year={new Date(rfp.created_at).getFullYear()} open={passing} onOpenChange={setPassing} />
     </div>
   )
 }

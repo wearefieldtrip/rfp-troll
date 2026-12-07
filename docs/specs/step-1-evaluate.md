@@ -140,6 +140,8 @@ On confirm, record who decided, when, and the score at that moment. The status c
 - Has an optional note.
 - The Pass button stays disabled until at least one reason is checked.
 
+- Shows a one-line reminder when RFPs close to this one were passed on before, with their reasons (see `docs/specs/tagging.md`, "Passed RFPs in the similar list"). Added 2026-12-07.
+
 On confirm, record who decided, when, the reason, the note, and the score at that moment. The Drive folder moves first; if saving the decision fails, the folder is moved back.
 
 ## Dates and times

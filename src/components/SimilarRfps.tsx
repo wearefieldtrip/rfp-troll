@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSimilarList } from '@/lib/base-candidates'
 import { OUTCOME_LABELS, STAGE_LABELS } from '@/lib/import-view'
+import { isPassed, passLine, passSummary } from '@/lib/pass-history'
 import { profileFromTags, whyMatched } from '@/lib/similarity'
 
 const SHOWN = 5
@@ -11,7 +12,7 @@ const SHOWN = 5
 type TagRows = { tag_values: { tag_group: string; value: string } | null }[]
 const flat = (rows: TagRows) => rows.flatMap((r) => (r.tag_values ? [r.tag_values] : []))
 
-/** The past RFPs most like this one: ones the team picked first, then the best by tags, with how each turned out. */
+/** The past RFPs most like this one, by tags, with how each turned out. RFPs the team passed on are here too, with the step and the reasons. */
 export function SimilarRfps({ rfpId, year }: { rfpId: string; year: number }) {
   const list = useSimilarList(rfpId, year, { limit: SHOWN })
 
@@ -36,10 +37,12 @@ export function SimilarRfps({ rfpId, year }: { rfpId: string; year: number }) {
           <p className="text-muted-foreground">No similar past RFPs yet.</p>
         ) : (
           <>
+            {passSummary(ranked) && <p className="text-muted-foreground">{passSummary(ranked)}</p>}
             <ul className="divide-y rounded-md border">
               {ranked.map((m) => {
                 const why = whyMatched(m)
-                const outcome = m.item.outcome ? (OUTCOME_LABELS[m.item.outcome] ?? m.item.outcome) : null
+                const passed = isPassed(m.item)
+                const outcome = passed ? passLine(m.item) : m.item.outcome ? (OUTCOME_LABELS[m.item.outcome] ?? m.item.outcome) : null
                 return (
                   <li key={m.item.id} className="space-y-1 px-4 py-3.5">
                     <p className="flex flex-wrap items-baseline gap-x-3">
@@ -51,10 +54,11 @@ export function SimilarRfps({ rfpId, year }: { rfpId: string; year: number }) {
                       </span>
                       <span className="text-muted-foreground">
                         {m.year} · {outcome}
-                        {m.item.furthest_stage && m.item.outcome !== 'won' && ` · ${STAGE_LABELS[m.item.furthest_stage] ?? m.item.furthest_stage}`}
+                        {!passed && m.item.furthest_stage && m.item.outcome !== 'won' && ` · ${STAGE_LABELS[m.item.furthest_stage] ?? m.item.furthest_stage}`}
                       </span>
                     </p>
                     <p className="text-muted-foreground">{why.join(' · ')}</p>
+                    {passed && m.item.outcome_notes && <p className="text-muted-foreground">Note: {m.item.outcome_notes}</p>}
                     {m.item.proposal_doc_id && (
                       <a
                         href={`https://docs.google.com/document/d/${m.item.proposal_doc_id}/edit`}

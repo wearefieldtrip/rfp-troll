@@ -134,14 +134,14 @@ export const rfpTagsQuery = (rfpId: string) =>
     },
   })
 
-/** Every RFP that has finished (won or lost), with its tags, for finding the ones most like another. */
+/** Every RFP that has finished (won, lost or passed on), with its tags, for finding the ones most like another. */
 export const pastRfpsQuery = queryOptions({
   queryKey: ['rfps', 'past'],
   queryFn: async () => {
     const { data, error } = await supabase
       .from('rfps')
-      .select('id, client_name, title, status, outcome, furthest_stage, submission_year, created_at, proposal_doc_id, rfp_tags(tag_values(tag_group, value))')
-      .in('status', ['closed_won', 'closed_lost'])
+      .select('id, client_name, title, status, outcome, furthest_stage, submission_year, created_at, proposal_doc_id, closed_reason, passed_from_status, outcome_notes, rfp_tags(tag_values(tag_group, value))')
+      .in('status', ['closed_won', 'closed_lost', 'closed_passed'])
     if (error) throw error
     return data
   },

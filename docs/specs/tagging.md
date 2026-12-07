@@ -81,6 +81,14 @@ Score each past RFP against the current one. Starting weights, tunable later (se
 
 Use: top matches for the fit review's track record line, and the ranked list of base proposals in step 3 (only past RFPs with a linked proposal Doc).
 
+### Passed RFPs in the similar list (added 2026-12-07)
+
+- **The team remembers what it passed on.** The similar list is built from every closed RFP: won, lost **and passed**. A passed RFP is scored and ordered like any other, and its row says **Passed at [step] · [reasons]** (for example "Passed at Questions · Budget, Timeline") with its note under it. The step is where it was passed from (Evaluate, Questions or Proposal); the reasons are the ones checked in the Pass modal.
+- **A summary line** sits above the list when any of the shown matches was a pass: "You passed on 2 of the 5 closest matches: Budget ×2, Timeline ×1."
+- **The Pass modal shows it too.** Before the person confirms, a short line says how many RFPs close to this one (half or more of the tags match) were passed on before, and the reasons. It is information only; it never blocks or changes the Pass button.
+- **Passed RFPs are never a base proposal.** Step 3's list still takes only past RFPs with a linked proposal Doc, and leaves out passed ones.
+- Nothing here uses AI: it is the same tag match, and the fit review's prompt is unchanged.
+
 ## Tag lists (built)
 
 - (Decision 2026-11-22.) There is no Tags page and no sidebar. The lists are kept from the **Edit tags** dialog on any RFP.
