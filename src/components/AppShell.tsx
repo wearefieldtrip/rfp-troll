@@ -15,7 +15,8 @@ export function AppShell() {
   return (
     <div className="min-h-svh">
       <header className="flex h-14 items-center gap-3 border-b px-8">
-        <Link to="/" className="text-base font-semibold">
+        <Link to="/" className="flex items-center gap-2 text-base font-semibold">
+          <img src="/troll.png" alt="" width={28} height={28} className="size-7" />
           RFP Troll
         </Link>
         <div className="ml-auto flex items-center gap-3">

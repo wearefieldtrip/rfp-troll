@@ -1,5 +1,5 @@
 {
-  "rewrites": [{ "source": "/((?!assets/|robots.txt|favicon.svg).*)", "destination": "/index.html" }],
+  "rewrites": [{ "source": "/((?!assets/|robots.txt|.*\\.png$).*)", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",
