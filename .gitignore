@@ -26,3 +26,6 @@ dist-ssr
 .env
 .env.local
 .mcp.json
+
+# Supabase CLI local state (which project is linked, versions); differs per machine
+supabase/.temp/
