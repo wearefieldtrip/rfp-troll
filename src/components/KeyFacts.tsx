@@ -1,8 +1,11 @@
 import { ExternalLinkIcon, InfoIcon, LoaderCircleIcon } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { TONE_CLASSES } from '@/lib/fit-tone'
+import { locationFromTags } from '@/lib/location'
+import { rfpReviewsQuery, rfpTagsQuery } from '@/lib/queries'
 import { dayCountLabel, daysUntilMoment, urgencyFor } from '@/lib/key-dates'
 import { momentFrom } from '@/lib/moment-columns'
 import type { BudgetEstimate, UnavailableReason } from '@/lib/nonprofit-estimate'
@@ -99,6 +102,19 @@ function EstimateTip({ estimate }: { estimate: BudgetEstimate }) {
   )
 }
 
+/** Where the issuer is: its state, from the fit review's Geography tags. Skeleton while tags load or are being rechecked. */
+function LocationChip({ rfpId }: { rfpId: string }) {
+  const tags = useQuery(rfpTagsQuery(rfpId))
+  const reviews = useQuery(rfpReviewsQuery(rfpId))
+  if (tags.isPending || reviews.data?.[0]?.status === 'running') return <Skeleton className="h-[30px] w-40 rounded-full" aria-label="Location is loading" />
+  const place = locationFromTags((tags.data ?? []).flatMap((t) => (t.tag_values ? [t.tag_values] : [])))
+  return (
+    <Chip label="Location" title={place ? 'The issuer\'s state, from the fit review' : undefined}>
+      {place ? <span>{place}</span> : <NotStated />}
+    </Chip>
+  )
+}
+
 export function KeyFacts({
   rfp,
   reading,
@@ -114,7 +130,7 @@ export function KeyFacts({
   if (reading) {
     return (
       <div className="flex flex-wrap gap-2" aria-hidden>
-        {[240, 270, 200, 210, 130].map((w) => (
+        {[240, 270, 200, 210, 160, 130].map((w) => (
           <Skeleton key={w} className="h-[30px] rounded-full" style={{ width: w }} />
         ))}
       </div>
@@ -157,6 +173,8 @@ export function KeyFacts({
             <NotStated />
           )}
         </Chip>
+
+        <LocationChip rfpId={rfp.id} />
 
         {rfp.drive_status === 'ready' && rfp.drive_folder_url ? (
           <a
