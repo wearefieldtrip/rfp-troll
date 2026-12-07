@@ -86,6 +86,7 @@ export function MoveForwardDialog({ rfp, scoreText, open, onOpenChange, proposal
               <>
                 <li>Create a questions doc in the client's Drive folder from the template, keeping the template questions that fit this RFP</li>
                 <li>Add the fit review's questions to it as suggestions for you to accept or reject</li>
+                <li>Fill in who to send the questions to, when the RFP says (check it before you send)</li>
               </>
             )}
           </ul>

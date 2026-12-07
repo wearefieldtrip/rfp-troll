@@ -90,7 +90,20 @@ export function QuestionsSection({ rfp, scoreText }: { rfp: Rfp; scoreText: stri
             </p>
           )}
           {retrySuggestions.error && <p className="text-destructive">{retrySuggestions.error.message}</p>}
-          <p className="text-muted-foreground">The CONTACT line is left for you to fill in. Send it to the client yourself, then click Mark as sent so we can track the reply.</p>
+          <p>
+            <span className="text-muted-foreground">Send to: </span>
+            {rfp.questions_contact || rfp.questions_send_how ? (
+              <>
+                <b className="font-semibold">{rfp.questions_contact ?? 'Not named'}</b>
+                {rfp.questions_send_how && <span className="text-muted-foreground"> · {rfp.questions_send_how}</span>}
+              </>
+            ) : (
+              <span className="text-muted-foreground">Not stated. The RFP doesn't say who gets questions, so the CONTACT line in the doc is blank.</span>
+            )}
+          </p>
+          <p className="text-muted-foreground">
+            {rfp.questions_contact ? 'Read from the RFP, so check it against the RFP before you send. ' : ''}Send the doc to the issuer yourself, then click Mark as sent so we can track the reply.
+          </p>
           <div className="flex gap-2">
             <Button size="sm" render={<a href={docUrl(rfp.questions_doc_id)} target="_blank" rel="noreferrer" />}>
               Open questions doc

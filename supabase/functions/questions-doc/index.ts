@@ -107,10 +107,10 @@ async function build(supabase: SupabaseClient, rfp: Rfp) {
 
     const layout = parseTemplate((await getDoc(docId)).body?.content ?? []);
     if (layout.groups.length === 0) throw new Error("The questions template has no questions in the expected list format.");
-    const keep = await selectBankQuestions(layout.groups, files);
+    const { keep, contact } = await selectBankQuestions(layout.groups, files);
 
-    await batchUpdate(docId, [...cutRequests(layout, keep), ...fillRequests({ title: rfp.title, clientName: rfp.client_name, date: longDate(new Date()) })]);
-    await setDoc({ questions_doc_status: "ready", questions_doc_error: null, questions_bank_count: keep.size, questions_suggestions_status: null, questions_suggested_count: null });
+    await batchUpdate(docId, [...cutRequests(layout, keep), ...fillRequests({ title: rfp.title, clientName: rfp.client_name, date: longDate(new Date()), contact: contact.line })]);
+    await setDoc({ questions_doc_status: "ready", questions_doc_error: null, questions_bank_count: keep.size, questions_contact: contact.line, questions_send_how: contact.how, questions_suggestions_status: null, questions_suggested_count: null });
     await addSuggestions(supabase, rfp, docId);
   } catch (err) {
     console.error("questions doc failed", err);

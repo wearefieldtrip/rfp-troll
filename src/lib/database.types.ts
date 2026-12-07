@@ -40,6 +40,8 @@ export type Database = {
           questions_doc_status: string | null
           questions_suggestions_status: string | null
           questions_bank_count: number | null
+          questions_contact: string | null
+          questions_send_how: string | null
           questions_suggested_count: number | null
           questions_sent_on: string | null
           questions_sent_at: string | null
@@ -127,6 +129,8 @@ export type Database = {
           questions_doc_status?: string | null
           questions_suggestions_status?: string | null
           questions_bank_count?: number | null
+          questions_contact?: string | null
+          questions_send_how?: string | null
           questions_suggested_count?: number | null
           questions_sent_on?: string | null
           questions_sent_at?: string | null

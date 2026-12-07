@@ -100,14 +100,18 @@ export function cutRequests(layout: TemplateLayout, keep: Set<number>) {
   return requests
 }
 
-/** The header lines the app can fill in. The contact is left for the team. */
-export function fillRequests(fields: { title: string; clientName: string | null; date: string }) {
+/** The header lines the app can fill in. The contact line is filled only when the RFP names one; otherwise it is left for the team. */
+export function fillRequests(fields: { title: string; clientName: string | null; date: string; contact?: string | null }) {
   const requests: object[] = [
     { replaceAllText: { containsText: { text: 'RFP:\t#', matchCase: true }, replaceText: `RFP:\t${fields.title}` } },
     { replaceAllText: { containsText: { text: 'DATE:\tDATE', matchCase: true }, replaceText: `DATE:\t${fields.date}` } },
   ]
   if (fields.clientName) {
     requests.push({ replaceAllText: { containsText: { text: 'CLIENT', matchCase: true }, replaceText: fields.clientName } })
+  }
+  // Last, so nothing in the contact's text is mistaken for the CLIENT placeholder.
+  if (fields.contact) {
+    requests.push({ replaceAllText: { containsText: { text: 'NAME, TITLE', matchCase: true }, replaceText: fields.contact } })
   }
   return requests
 }
@@ -156,3 +160,19 @@ export function countQuestions(content: DocElement[]): number {
   return count
 }
 
+
+const MAX_PART = 120
+const part = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
+
+/**
+ * Who the RFP says questions go to, from what the model read: "Name, Title, email" (whatever of those it found) and how to
+ * send them. Anything not stated stays null, never a guess. An address that isn't shaped like an email is dropped.
+ */
+export function cleanContact(raw: unknown): { line: string | null; how: string | null } {
+  const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
+  const email = part(r.contact_email)
+  const parts = [part(r.contact_name), part(r.contact_title), /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : '']
+    .filter((p) => p && p.length <= MAX_PART)
+  const how = part(r.how_to_send)
+  return { line: parts.length > 0 ? parts.join(', ') : null, how: how && how.length <= 200 ? how : null }
+}

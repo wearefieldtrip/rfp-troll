@@ -5,6 +5,7 @@ import {
   cleanKeep,
   countQuestions,
   cutRequests,
+  cleanContact,
   fillRequests,
   questionStarts,
   parseTemplate,
@@ -92,6 +93,24 @@ test('the model sees the questions numbered from 1', () => {
 test('the client name is only filled in when there is one', () => {
   assert.equal(fillRequests({ title: 'T', clientName: null, date: 'D' }).length, 2)
   assert.equal(fillRequests({ title: 'T', clientName: 'Riverbend', date: 'D' }).length, 3)
+})
+
+test('the contact line is filled only when the RFP names a contact, and last', () => {
+  assert.equal(fillRequests({ title: 'T', clientName: 'Riverbend', date: 'D', contact: null }).length, 3)
+  const withContact = fillRequests({ title: 'T', clientName: 'Riverbend', date: 'D', contact: 'Jo Lee, Procurement Manager, jo@city.gov' }) as { replaceAllText: { containsText: { text: string }; replaceText: string } }[]
+  assert.equal(withContact.length, 4)
+  assert.deepEqual(withContact[3].replaceAllText, { containsText: { text: 'NAME, TITLE', matchCase: true }, replaceText: 'Jo Lee, Procurement Manager, jo@city.gov' })
+})
+
+test('the contact is what the RFP states, tidied; a bad address or nothing stays empty', () => {
+  assert.deepEqual(cleanContact({ contact_name: ' Jo  Lee ', contact_title: 'Procurement Manager', contact_email: 'jo@city.gov', how_to_send: 'Email by Dec 9' }), {
+    line: 'Jo Lee, Procurement Manager, jo@city.gov',
+    how: 'Email by Dec 9',
+  })
+  assert.deepEqual(cleanContact({ contact_name: '', contact_title: '', contact_email: 'bids@city.gov', how_to_send: '' }), { line: 'bids@city.gov', how: null })
+  assert.deepEqual(cleanContact({ contact_name: 'Jo Lee', contact_email: 'not an email' }), { line: 'Jo Lee', how: null })
+  assert.deepEqual(cleanContact({}), { line: null, how: null })
+  assert.deepEqual(cleanContact(null), { line: null, how: null })
 })
 
 test('each suggestion goes above a different library question, highest position first', () => {
