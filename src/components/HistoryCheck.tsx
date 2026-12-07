@@ -3,9 +3,11 @@ import { SparklesIcon } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { Database } from '@/lib/database.types'
 import { decisionWhen } from '@/lib/decision-text'
 import { compareWithHistory } from '@/lib/functions'
+import { historyRunning } from '@/lib/history-status'
 import type { HistoryCheck as Check } from '@/lib/history-check'
 
 type Rfp = Database['public']['Tables']['rfps']['Row']
@@ -16,8 +18,9 @@ const asCheck = (value: unknown): Check | null => {
 }
 
 /**
- * "Compare with our history": an AI draft, started by a person, of what the closest past RFPs (won, lost and passed on, with
- * the team's own reasons) suggest about this one. Every point cites the past RFPs it rests on. It describes; the team decides.
+ * "Compare with our history": an AI draft of what the closest past RFPs (won, lost and passed on, with the team's own reasons)
+ * suggest about this one. It runs by itself as the last part of the fit review, and a person can run it again. Every point
+ * cites the past RFPs it rests on. It describes; the team decides.
  */
 export function HistoryCheck({ rfp, enabled }: { rfp: Rfp; enabled: boolean }) {
   const queryClient = useQueryClient()
@@ -26,24 +29,36 @@ export function HistoryCheck({ rfp, enabled }: { rfp: Rfp; enabled: boolean }) {
     mutationFn: () => compareWithHistory(rfp.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['rfps'] }),
   })
+  const running = run.isPending || historyRunning(rfp)
   const by = (rfp.history_check as { by?: string | null } | null)?.by
 
   return (
     <Card aria-label="Compare with our history">
       <CardHeader className="flex-row items-center justify-between gap-3">
         <CardTitle className="text-sm font-semibold">Compare with our history</CardTitle>
-        <Button variant="outline" size="sm" disabled={!enabled || run.isPending} onClick={() => run.mutate()}>
+        <Button variant="outline" size="sm" disabled={!enabled || running} onClick={() => run.mutate()}>
           <SparklesIcon aria-hidden />
-          {run.isPending ? 'Comparing…' : check ? 'Compare again' : 'Compare with our history'}
+          {running ? 'Comparing…' : check || rfp.history_check_status === 'failed' ? 'Compare again' : 'Compare with our history'}
         </Button>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        {run.error && <p className="text-destructive">{run.error.message}</p>}
-        {!check ? (
+        {run.error ? (
+          <p className="text-destructive">{run.error.message}</p>
+        ) : rfp.history_check_status === 'failed' && !running ? (
+          <p className="text-destructive">{rfp.history_check_error ?? 'The comparison could not be made.'}</p>
+        ) : null}
+        {running ? (
+          <div className="space-y-2" aria-live="polite">
+            <p className="text-muted-foreground">Comparing with past RFPs, including the ones you passed on…</p>
+            <Skeleton className="h-4 w-3/4" />
+          </div>
+        ) : !check ? (
           <p className="text-muted-foreground">
-            {enabled
-              ? 'The AI reads the closest past RFPs, including the ones you passed on and why, and says what they suggest about this one. It is a draft for you to weigh; it never decides.'
-              : 'Run the fit review first. The comparison uses its tags and findings.'}
+            {rfp.history_check_status === 'none'
+              ? 'No past RFPs are close enough to compare yet. Once more are tagged and closed, this will have something to say.'
+              : enabled
+                ? 'The AI reads the closest past RFPs, including the ones you passed on and why, and says what they suggest about this one. It runs at the end of the fit review; it is a draft for you to weigh and never decides.'
+                : 'This runs at the end of the fit review, using its tags and findings.'}
           </p>
         ) : (
           <>

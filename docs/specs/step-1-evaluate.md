@@ -167,6 +167,7 @@ On confirm, record who decided, when, the reason, the note, and the score at tha
 
 ## Loading and retry
 
+- The last part of every fit review is the history check (`docs/specs/tagging.md`, "History check"): it compares the RFP with the closest won, lost and passed past RFPs and shows on its own card; it never holds up the review's decision buttons. Added 2026-12-07.
 - The first fit review starts on its own once the file is in Drive (the sync function starts it). If that doesn't happen, the fit card shows **Run fit review**.
 - A progress strip shows the four jobs (RFP saved · Client and RFP name · Drive folder · Dates and fit review) until all are done. A failed name-reading or Drive job has its own **Retry**; a failed review is run again from the fit card.
 

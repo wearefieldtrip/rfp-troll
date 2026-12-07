@@ -207,7 +207,27 @@ async function saveTags(supabase: SupabaseClient, rfpId: string, tags: ReviewTag
   }
 }
 
-async function runReview(supabase: SupabaseClient, reviewId: string, rfp: Record<string, string | number | null>, docs: Doc[], rubricContent: string, lists: TagLists) {
+/** The last part of the fit review: compare this RFP with the closest past RFPs (won, lost and passed on). It runs as the same
+ * person, once the review's tags and findings are saved. A problem here is shown on its own card and never fails the review. */
+async function compareWithHistory(supabase: SupabaseClient, authHeader: string, rfpId: string) {
+  const failed = (error: string) => supabase.from("rfps").update({ history_check_status: "failed", history_check_error: error }).eq("id", rfpId);
+  try {
+    const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/history-check`, {
+      method: "POST",
+      headers: { Authorization: authHeader, apikey: Deno.env.get("SUPABASE_ANON_KEY")!, "Content-Type": "application/json" },
+      body: JSON.stringify({ rfp_id: rfpId }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      await failed(typeof body?.error === "string" ? body.error : "The comparison with past RFPs could not be made.");
+    }
+  } catch (err) {
+    console.error("history comparison failed", err);
+    await failed("The comparison with past RFPs could not be made.");
+  }
+}
+
+async function runReview(supabase: SupabaseClient, authHeader: string, reviewId: string, rfp: Record<string, string | number | null>, docs: Doc[], rubricContent: string, lists: TagLists) {
   const fail = (error: string) =>
     supabase.from("rfp_reviews").update({ status: "failed", error, completed_at: new Date().toISOString() }).eq("id", reviewId);
 
@@ -283,6 +303,9 @@ async function runReview(supabase: SupabaseClient, reviewId: string, rfp: Record
     if (tags.city && !((rfp.manual_fields as unknown as string[] | null) ?? []).includes("location")) details.city = tags.city;
     if (Object.keys(details).length > 0) await supabase.from("rfps").update(details).eq("id", rfp.id as string);
 
+    // Marked before "complete" so the page already shows the comparison as under way when it reloads.
+    await supabase.from("rfps").update({ history_check_status: "running", history_check_error: null, history_check_started_at: new Date().toISOString() }).eq("id", rfp.id as string);
+
     await supabase
       .from("rfp_reviews")
       .update({
@@ -295,6 +318,7 @@ async function runReview(supabase: SupabaseClient, reviewId: string, rfp: Record
       })
       .eq("id", reviewId);
 
+    await compareWithHistory(supabase, authHeader, rfp.id as string);
   } catch (err) {
     console.error("review failed", err);
     let message = err instanceof Error && !(err instanceof Anthropic.APIError) ? err.message : "The review failed. Please try again.";
@@ -347,6 +371,6 @@ Deno.serve(async (req) => {
   if (insertError || !review) return json({ error: "Could not start the review" }, 500);
 
   // Respond now; the review keeps running in the background and the page polls the row.
-  EdgeRuntime.waitUntil(runReview(supabase, review.id, rfpRes.data, docsRes.data, rubricRes.data.content, listsFrom((tagValuesRes.data ?? []) as TagValueRow[])));
+  EdgeRuntime.waitUntil(runReview(supabase, authHeader, review.id, rfpRes.data, docsRes.data, rubricRes.data.content, listsFrom((tagValuesRes.data ?? []) as TagValueRow[])));
   return json({ review_id: review.id }, 202);
 });

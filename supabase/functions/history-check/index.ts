@@ -72,6 +72,11 @@ Deno.serve(async (req) => {
 
   const { rfp_id } = await req.json().catch(() => ({}));
   if (typeof rfp_id !== "string") return json({ error: "rfp_id is required" }, 400);
+  const setStatus = (patch: Record<string, unknown>) => supabase.from("rfps").update(patch).eq("id", rfp_id);
+  const fail = async (error: string, status = 502) => {
+    await setStatus({ history_check_status: "failed", history_check_error: error });
+    return json({ error }, status);
+  };
 
   const { data: rfp, error } = await supabase
     .from("rfps")
@@ -90,6 +95,8 @@ Deno.serve(async (req) => {
   const review = reviews?.[0];
   if (!review) return json({ error: "Run the fit review first. The comparison uses its tags and findings." }, 409);
 
+  await setStatus({ history_check_status: "running", history_check_error: null, history_check_started_at: new Date().toISOString() });
+
   const { data: tagRows } = await supabase.from("rfp_tags").select("tag_values(tag_group, value)").eq("rfp_id", rfp_id);
   const tags = flat(tagRows as unknown as TagRow[]);
   const year = rfp.submission_year ?? new Date(rfp.created_at).getFullYear();
@@ -98,7 +105,7 @@ Deno.serve(async (req) => {
     .from("rfps")
     .select("id, client_name, title, status, outcome, furthest_stage, submission_year, created_at, closed_reason, passed_from_status, outcome_notes, rfp_tags(tag_values(tag_group, value))")
     .in("status", ["closed_won", "closed_lost", "closed_passed"]);
-  if (pastError) return json({ error: "Could not read the past RFPs." }, 502);
+  if (pastError) return fail("Could not read the past RFPs.");
   const past: PastRfp[] = (pastRows ?? []).map((r) => {
     const { rfp_tags, ...rest } = r as unknown as PastRfp & { rfp_tags: TagRow[] };
     return { ...rest, tags: flat(rfp_tags) };
@@ -106,7 +113,9 @@ Deno.serve(async (req) => {
 
   const { sources, lines } = pickSources(profileFromTags(tags, year), past, rfp_id);
   if (sources.length === 0) {
-    return json({ error: "There are no past RFPs close enough to compare yet. Once more are tagged and closed, this will have something to say." }, 409);
+    // Not a failure: there is simply nothing close enough to compare with yet.
+    await setStatus({ history_check: null, history_checked_at: new Date().toISOString(), history_checked_by: userData.user.id, history_check_status: "none", history_check_error: null });
+    return json({ status: "none" });
   }
 
   const result = review.result as { risks?: unknown; dimensions?: { key: string; score: number; reason: string }[]; verdict?: unknown } | null;
@@ -148,18 +157,18 @@ Deno.serve(async (req) => {
     parsed = text && text.type === "text" ? JSON.parse(text.text) : null;
   } catch (err) {
     console.error("history check failed", err);
-    return json({ error: "The comparison could not be made. Please try again." }, 502);
+    return fail("The comparison could not be made. Please try again.");
   }
 
   const cleaned = cleanCheck(parsed, sources.length);
-  if (!cleaned.headline) return json({ error: "The comparison came back empty. Please try again." }, 502);
+  if (!cleaned.headline) return fail("The comparison came back empty. Please try again.");
 
   const { data: profile } = await supabase.from("profiles").select("full_name, email").eq("id", userData.user.id).maybeSingle();
   const check = { ...cleaned, sources, model: MODEL, by: profile?.full_name ?? profile?.email ?? null };
   const { error: saveError } = await supabase
     .from("rfps")
-    .update({ history_check: check, history_checked_at: new Date().toISOString(), history_checked_by: userData.user.id })
+    .update({ history_check: check, history_checked_at: new Date().toISOString(), history_checked_by: userData.user.id, history_check_status: "done", history_check_error: null })
     .eq("id", rfp_id);
-  if (saveError) return json({ error: "Made the comparison but could not save it. Please try again." }, 502);
+  if (saveError) return fail("Made the comparison but could not save it. Please try again.");
   return json({ status: "done" });
 });
