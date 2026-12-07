@@ -126,11 +126,6 @@ export default function RfpPage() {
             <h1 className="text-3xl font-semibold tracking-tight">{data.title}</h1>
             <Badge variant={statusVariant(status)}>{statusLabel(status)}</Badge>
             <div className="ml-auto flex items-center gap-2">
-            {canPostToSlack && !data.slack_posted_at && (
-              <Button variant="outline" onClick={() => setDialog('slack')}>
-                Post to Slack
-              </Button>
-            )}
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More actions" />}>
                 <MoreHorizontalIcon aria-hidden />
