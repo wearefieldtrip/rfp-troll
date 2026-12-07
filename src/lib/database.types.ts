@@ -41,6 +41,9 @@ export type Database = {
           questions_suggestions_status: string | null
           manual_fields: string[]
           questions_bank_count: number | null
+          history_check: Json | null
+          history_checked_at: string | null
+          history_checked_by: string | null
           slack_posted_at: string | null
           slack_posted_by: string | null
           questions_contact: string | null
@@ -133,6 +136,9 @@ export type Database = {
           questions_suggestions_status?: string | null
           manual_fields?: string[]
           questions_bank_count?: number | null
+          history_check?: Json | null
+          history_checked_at?: string | null
+          history_checked_by?: string | null
           slack_posted_at?: string | null
           slack_posted_by?: string | null
           questions_contact?: string | null

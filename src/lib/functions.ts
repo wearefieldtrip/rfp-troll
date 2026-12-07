@@ -45,3 +45,6 @@ export async function rubricDoc(action: 'check' | 'publish', expected?: string) 
 
 /** Posts the new-RFP notice to the team's Slack channel. `again` is needed to post an RFP that was already posted. */
 export const postToSlack = (rfpId: string, again = false) => invokeFunction('slack-notify', { rfp_id: rfpId, again })
+
+/** The AI's short read of how the closest past RFPs (won, lost and passed on) bear on this one. A person starts it. */
+export const compareWithHistory = (rfpId: string) => invokeFunction('history-check', { rfp_id: rfpId })

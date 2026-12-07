@@ -19,6 +19,7 @@ import { QuestionsRecord, QuestionsSection } from '@/components/QuestionsSection
 import { ReopenDialog } from '@/components/ReopenDialog'
 import { ReplaceFileDialog } from '@/components/ReplaceFileDialog'
 import { ReviewSection } from '@/components/ReviewSection'
+import { HistoryCheck } from '@/components/HistoryCheck'
 import { SimilarRfps } from '@/components/SimilarRfps'
 import { StepSection, UpcomingStep } from '@/components/StepSection'
 import { Badge } from '@/components/ui/badge'
@@ -204,6 +205,7 @@ export default function RfpPage() {
               <ReviewSection rfpId={id} hasDocuments={canReview} confirming={rerunning} onConfirmingChange={setRerunning} renderDecision={decisionControls} />
             )}
             {!reading && <SimilarRfps rfpId={id} year={new Date(data.created_at).getFullYear()} />}
+            {!reading && <HistoryCheck rfp={data} enabled={data.status !== 'evaluate_reading' && !!scoreText} />}
           </StepSection>
 
           {step !== 'questions' && step !== 'evaluate' && data.questions_doc_id && (
