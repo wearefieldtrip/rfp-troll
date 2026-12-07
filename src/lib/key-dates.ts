@@ -1,4 +1,5 @@
 import { calendarDate, type Moment } from './rfp-dates.ts'
+import { stepOf } from './rfp-status.ts'
 
 /** Whole calendar days from `today` until a YYYY-MM-DD date. Negative when the date has passed. */
 export function daysUntil(date: string, today: Date = new Date()): number {
@@ -24,4 +25,16 @@ export type Urgency = 'yellow' | 'orange' | 'red' | null
 /** How close a deadline is: 14 days or fewer is yellow, 7 or fewer orange, 3 or fewer (or passed) red. */
 export function urgencyFor(days: number): Urgency {
   return days <= 3 ? 'red' : days <= 7 ? 'orange' : days <= 14 ? 'yellow' : null
+}
+
+/**
+ * Whether a deadline still needs someone, so it should tighten in color as it nears (or turn red once passed). The questions
+ * deadline needs someone until the questions are sent or skipped, that is until the RFP leaves Evaluate and Questions · Drafting.
+ * The proposal deadline needs someone until the proposal is submitted. A closed RFP needs neither.
+ */
+export function deadlineIsLive(deadline: 'questions' | 'proposal', status: string): boolean {
+  const step = stepOf(status)
+  if (step === 'closed' || step === 'submitted') return false
+  if (deadline === 'proposal') return true
+  return step === 'evaluate' || status === 'questions_drafting'
 }

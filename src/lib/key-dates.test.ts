@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dayCountLabel, daysUntil, daysUntilMoment, urgencyFor } from './key-dates.ts'
+import { dayCountLabel, daysUntil, daysUntilMoment, deadlineIsLive, urgencyFor } from './key-dates.ts'
 import { toMoment } from './rfp-dates.ts'
 
 const at = (y: number, m: number, d: number, h = 14) => new Date(y, m - 1, d, h, 30)
@@ -43,4 +43,19 @@ test('urgency tightens as the date nears and stays red once it has passed', () =
   assert.equal(urgencyFor(3), 'red')
   assert.equal(urgencyFor(0), 'red')
   assert.equal(urgencyFor(-5), 'red')
+})
+
+test('the questions deadline stops needing anyone once questions are sent or skipped', () => {
+  for (const status of ['evaluate_reading', 'evaluate_ready', 'questions_drafting']) assert.equal(deadlineIsLive('questions', status), true, status)
+  // Sent, answers in, skipped straight to the proposal, submitted, or closed.
+  for (const status of ['questions_sent', 'questions_answers_in', 'proposal_drafting', 'proposal_in_review', 'submitted_waiting', 'submitted_shortlisted', 'closed_won', 'closed_lost', 'closed_passed']) {
+    assert.equal(deadlineIsLive('questions', status), false, status)
+  }
+})
+
+test('the proposal deadline needs someone until the proposal is submitted', () => {
+  for (const status of ['evaluate_ready', 'questions_drafting', 'questions_sent', 'questions_answers_in', 'proposal_drafting', 'proposal_in_review']) {
+    assert.equal(deadlineIsLive('proposal', status), true, status)
+  }
+  for (const status of ['submitted_waiting', 'submitted_shortlisted', 'closed_won', 'closed_lost', 'closed_passed']) assert.equal(deadlineIsLive('proposal', status), false, status)
 })

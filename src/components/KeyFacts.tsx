@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { TONE_CLASSES } from '@/lib/fit-tone'
 import { placeLabel, stateCodeFromTags } from '@/lib/location'
 import { rfpReviewsQuery, rfpTagsQuery } from '@/lib/queries'
-import { dayCountLabel, daysUntilMoment, urgencyFor } from '@/lib/key-dates'
+import { dayCountLabel, daysUntilMoment, deadlineIsLive, urgencyFor } from '@/lib/key-dates'
 import { momentFrom } from '@/lib/moment-columns'
 import type { BudgetEstimate, UnavailableReason } from '@/lib/nonprofit-estimate'
 import { formatBudget, formatUsd } from '@/lib/rfp-budget'
@@ -43,7 +43,7 @@ type Urgency = Exclude<ReturnType<typeof urgencyFor>, null>
 
 const NotStated = () => <span className="text-muted-foreground">Not stated</span>
 
-/** The date, then how many days away it is. A deadline you can still act on tightens in color as it nears. */
+/** The date, then how many days away it is. A deadline that still needs someone (`deadline`) tightens in color as it nears. */
 function DateChip({ label, moment, prefix = '', deadline = false, title }: { label: string; moment: Moment | null; prefix?: string; deadline?: boolean; title?: string }) {
   if (!moment) {
     return (
@@ -146,14 +146,14 @@ export function KeyFacts({
     <TooltipProvider>
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2.5">
-        <DateChip label="Proposal due" moment={momentFrom(rfp, 'proposal_due')} deadline title={proposalTitle} />
+        <DateChip label="Proposal due" moment={momentFrom(rfp, 'proposal_due')} deadline={deadlineIsLive('proposal', rfp.status)} title={proposalTitle} />
 
         {rfp.questions_policy === 'not_allowed' ? (
           <Chip label="Questions" title={quote(rfp.questions_due_text)}>
             Not allowed
           </Chip>
         ) : questions ? (
-          <DateChip label="Questions" moment={questions} prefix="Due " deadline title={quote(rfp.questions_due_text)} />
+          <DateChip label="Questions" moment={questions} prefix="Due " deadline={deadlineIsLive('questions', rfp.status)} title={quote(rfp.questions_due_text)} />
         ) : (
           <Chip label="Questions">
             <NotStated />

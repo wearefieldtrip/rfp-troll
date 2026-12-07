@@ -87,7 +87,7 @@ Always shown, in this order:
 5. **Location** (added 2026-12-07): **Location Louisville, KY**: the issuer's city (read by the fit review, kept on the RFP) and state (the Geography tag). With only one of them, that one shows (a lone state is spelled out, "Kentucky"); with neither, **Not stated**. A placeholder shows while the tags load or a review is running. An RFP reviewed before this existed shows only its state until its fit review is run again.
 6. **Drive folder** (link)
 
-Day counts are calendar days from today to the date. A date that isn't in the RFP shows "Not stated" with no count. There is no separate countdown banner; the day counts live in the pills.
+Day counts are calendar days from today to the date. The Proposal due and Questions pills tighten in color as the date nears (yellow within 14 days, orange within 7, red within 3 or once passed) only while that deadline still needs someone (changed 2026-12-07): Questions turns plain once the questions are sent or skipped (any status past Questions · Drafting), and Proposal due turns plain once the proposal is submitted or the RFP is closed. The day count stays. A date that isn't in the RFP shows "Not stated" with no count. There is no separate countdown banner; the day counts live in the pills.
 
 ## Questions tag (always shown)
 
