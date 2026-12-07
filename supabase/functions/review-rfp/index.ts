@@ -8,7 +8,6 @@ import { downloadFile } from "./google.ts";
 import { checkRubric } from "./rubric-structure.ts";
 import { RUBRIC } from "./rubric-text.ts";
 import { rubricFor } from "./rubric-version.ts";
-import { newRfpBlocks, newRfpMessage } from "./slack-message.ts";
 import { budgetBand, buildTags, geographyValues, LIST_GROUPS, tagsPrompt, tagsSchema, type ListGroup, type ReviewTags, type TagLists } from "./review-tags.ts";
 
 // Provided by the Supabase Edge runtime; keeps a task alive after the response is sent.
@@ -208,46 +207,6 @@ async function saveTags(supabase: SupabaseClient, rfpId: string, tags: ReviewTag
   }
 }
 
-/** Posts to the team's Slack channel when a new RFP's first review finishes. Never fails or delays the review. */
-async function notifySlack(supabase: SupabaseClient, reviewId: string, rfp: Record<string, string | number | null>, services: string[], summary: string) {
-  try {
-    const url = Deno.env.get("SLACK_WEBHOOK_URL");
-    if (!url) return;
-    // Only the first finished review of an RFP is announced.
-    const { count } = await supabase.from("rfp_reviews").select("id", { count: "exact", head: true }).eq("rfp_id", rfp.id as string).eq("status", "complete").neq("id", reviewId);
-    if ((count ?? 0) > 0) return;
-    // The RFP row is read again now: the title, client and dates are read from the RFP while the review runs, so the copy
-    // this review started with can be out of date.
-    const { data: fresh } = await supabase
-      .from("rfps")
-      .select(
-        "title, client_name, questions_policy, proposal_due_at, proposal_due_has_time, proposal_due_tz, proposal_due_text, questions_due_at, questions_due_has_time, questions_due_tz, questions_due_text, vendor_selection_at, vendor_selection_has_time, vendor_selection_tz, vendor_selection_text",
-      )
-      .eq("id", rfp.id as string)
-      .maybeSingle();
-    const latest = fresh ?? rfp;
-    const notice = {
-      title: String(latest.title ?? rfp.title ?? ""),
-      clientName: (latest.client_name as string | null) ?? null,
-      services,
-      description: summary || null,
-      dates: fresh as never,
-      appUrl: Deno.env.get("APP_URL") ?? null,
-      rfpId: rfp.id as string,
-    };
-    // The blocks give the layout; the plain text is the notification preview and the fallback.
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: newRfpMessage(notice), blocks: newRfpBlocks(notice) }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) console.error("slack post failed", res.status);
-  } catch (err) {
-    console.error("slack post failed", err instanceof Error ? err.message : "unknown");
-  }
-}
-
 async function runReview(supabase: SupabaseClient, reviewId: string, rfp: Record<string, string | number | null>, docs: Doc[], rubricContent: string, lists: TagLists) {
   const fail = (error: string) =>
     supabase.from("rfp_reviews").update({ status: "failed", error, completed_at: new Date().toISOString() }).eq("id", reviewId);
@@ -333,7 +292,6 @@ async function runReview(supabase: SupabaseClient, reviewId: string, rfp: Record
       })
       .eq("id", reviewId);
 
-    await notifySlack(supabase, reviewId, rfp, tags.services, summary);
   } catch (err) {
     console.error("review failed", err);
     let message = err instanceof Error && !(err instanceof Anthropic.APIError) ? err.message : "The review failed. Please try again.";

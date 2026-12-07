@@ -1,6 +1,6 @@
-// The Slack message posted when a new RFP's first review finishes. Pure, so it is tested.
+// The Slack message a person sends for an RFP once they have reviewed it. Pure, so it is tested.
 // It carries only the title, client, services asked for, a one-sentence description, the key dates and a link: no fit
-// score, risks, questions or RFP text. An identical copy lives in supabase/functions/review-rfp/.
+// score, risks, questions or RFP text. An identical copy lives in supabase/functions/slack-notify/.
 import { momentFrom, type MomentRow } from './moment-columns.ts'
 import { formatMoment } from './rfp-dates.ts'
 

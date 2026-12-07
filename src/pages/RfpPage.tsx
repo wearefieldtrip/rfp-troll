@@ -12,6 +12,7 @@ import { EditTagsDialog } from '@/components/EditTagsDialog'
 import { HistoryPanel } from '@/components/HistoryPanel'
 import { ImportedCard } from '@/components/ImportedCard'
 import { KeyFacts } from '@/components/KeyFacts'
+import { SlackDialog } from '@/components/SlackDialog'
 import { ProgressStrip } from '@/components/ProgressStrip'
 import { ProposalSection } from '@/components/ProposalSection'
 import { QuestionsRecord, QuestionsSection } from '@/components/QuestionsSection'
@@ -35,7 +36,7 @@ import { isClosed, statusLabel, statusVariant, stepOf } from '@/lib/rfp-status'
 import { cleanBandLabel, MAX_TOTAL } from '@/lib/rubric-structure'
 import { supabase } from '@/lib/supabase'
 
-type Dialog = 'edit' | 'tags' | 'owner' | 'replace' | 'reopen' | 'delete' | null
+type Dialog = 'edit' | 'tags' | 'owner' | 'replace' | 'reopen' | 'delete' | 'slack' | null
 
 const STEP_TITLES = { questions: 'Questions', proposal: 'Proposal', submitted: 'Submitted' } as const
 const STEP_NUMBERS = { questions: 2, proposal: 3, submitted: 4 } as const
@@ -97,6 +98,7 @@ export default function RfpPage() {
   const retryingJob = retrySync.isPending || retryNames.isPending
 
   const owner = team.data?.find((p) => p.id === data.owner_id)
+  const poster = data.slack_posted_by ? team.data?.find((p) => p.id === data.slack_posted_by) : undefined
   const latestDecision = decisions.data?.[0]
   const evaluateIsCurrent = step === 'evaluate'
   const evaluateExpanded = evaluateOpen ?? evaluateIsCurrent
@@ -108,6 +110,8 @@ export default function RfpPage() {
 
   // A past RFP from the tracker: no steps to work through, just what the tracker held.
   const imported = data.source !== 'app'
+  // The notice is built from the fit review, and a closed RFP is no longer news for the team.
+  const canPostToSlack = !imported && !closed && !!completedReview
   const history = buildHistory({ rfp: data, reviews: reviews.data ?? [], decisions: decisions.data ?? [], answers: answers.data ?? [], people: team.data ?? [] })
 
   return (
@@ -121,8 +125,14 @@ export default function RfpPage() {
           <div className={`${data.client_name ? 'mt-1 ' : 'mt-6 '}flex items-center gap-3`}>
             <h1 className="text-3xl font-semibold tracking-tight">{data.title}</h1>
             <Badge variant={statusVariant(status)}>{statusLabel(status)}</Badge>
+            <div className="ml-auto flex items-center gap-2">
+            {canPostToSlack && !data.slack_posted_at && (
+              <Button variant="outline" onClick={() => setDialog('slack')}>
+                Post to Slack
+              </Button>
+            )}
             <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More actions" className="ml-auto" />}>
+              <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="More actions" />}>
                 <MoreHorizontalIcon aria-hidden />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -138,6 +148,7 @@ export default function RfpPage() {
                     </DropdownMenuItem>
                   </>
                 )}
+                {canPostToSlack && data.slack_posted_at && <DropdownMenuItem onClick={() => setDialog('slack')}>Post to Slack again</DropdownMenuItem>}
                 {!imported && <DropdownMenuItem onClick={() => setDialog('edit')}>Edit details</DropdownMenuItem>}
                 <DropdownMenuItem onClick={() => setDialog('tags')}>Edit tags</DropdownMenuItem>
                 {!imported && <DropdownMenuItem onClick={() => setDialog('owner')}>Change owner</DropdownMenuItem>}
@@ -147,8 +158,14 @@ export default function RfpPage() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </div>
           </div>
-          {!imported && <p className="mt-2 text-sm text-muted-foreground">Owner: {owner ? (owner.full_name ?? owner.email) : 'No one yet'}</p>}
+          {!imported && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Owner: {owner ? (owner.full_name ?? owner.email) : 'No one yet'}
+              {data.slack_posted_at && ` · Posted to Slack ${decisionWhen(data.slack_posted_at)}${poster ? ` by ${poster.full_name ?? poster.email}` : ''}`}
+            </p>
+          )}
         </div>
 
         {imported && <ImportedCard rfp={data} />}
@@ -252,6 +269,7 @@ export default function RfpPage() {
 
         <ChangeOwnerDialog rfpId={id} ownerId={data.owner_id} open={dialog === 'owner'} onOpenChange={(open) => setDialog(open ? 'owner' : null)} />
         <ReplaceFileDialog rfpId={id} open={dialog === 'replace'} onOpenChange={(open) => setDialog(open ? 'replace' : null)} />
+        <SlackDialog rfpId={id} alreadyPosted={!!data.slack_posted_at} open={dialog === 'slack'} onOpenChange={(open) => setDialog(open ? 'slack' : null)} />
         <ReopenDialog rfpId={id} passed={status === 'closed_passed'} open={dialog === 'reopen'} onOpenChange={(open) => setDialog(open ? 'reopen' : null)} />
         <EditRfpDialog
           rfp={{

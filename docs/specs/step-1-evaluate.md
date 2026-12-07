@@ -192,10 +192,10 @@ Agreed while building. Keep unless changed.
 
 ## Slack notice
 
-- (Decision 2026-11-11, dates added 2026-11-24.) When a **new RFP's first** fit review finishes, `review-rfp` posts one message to the team's Slack channel (the `SLACK_WEBHOOK_URL` secret; `APP_URL` makes the link). Re-runs and failed reviews post nothing.
+- (Decision 2026-11-11, dates added 2026-11-24; **changed 2026-12-07: a person sends it, the fit review no longer posts on its own**.) The person who reviews the RFPs checks everything first, then clicks **Post to Slack** in the RFP's header (shown once a fit review is complete, on an RFP that isn't closed). A confirmation modal says what will be shared (title and client, services, one-sentence description, key dates, a link; no score, risks or questions) and that the whole team will see it. The `slack-notify` function posts one message to the team's Slack channel (the `SLACK_WEBHOOK_URL` secret; `APP_URL` makes the link). It records when and by whom (`slack_posted_at`, `slack_posted_by`); the header then says **Posted to Slack [time] by [name]** and the button becomes **Post to Slack again** in the ⋯ menu, which asks again and says it was already posted. Failed reviews and re-runs post nothing. If Slack refuses the message or can't be reached, nothing is recorded and the dialog says so.
 - The message: "There is a new RFP to view", the title and client, the services asked for, a one-sentence description, the **key dates** (Proposal due, Questions due, Vendor selected, each with its time and time zone as the RFP gives them; "Not stated" when missing, and "Not allowed" for questions only when the RFP says so), and a link to the RFP in the app. No fit score, risks or questions.
 - **Layout** (changed 2026-11-24): Slack blocks give it a hierarchy: a "New RFP to view" heading; the title in bold with the client in small grey text under it; the description; a divider; **Services asked for** on one line; the three key dates as labeled columns; and an **Open in RFP Troll** button. The plain-text version is sent with it as the notification preview and fallback.
-- The RFP is read again just before posting, because the title, client and dates are read from the RFP while the review runs.
+- The RFP is read at the moment of posting, so the message always shows the details as they are then (including any edits made after the review).
 
 ## Signing in
 

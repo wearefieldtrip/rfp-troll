@@ -40,6 +40,8 @@ export type Database = {
           questions_doc_status: string | null
           questions_suggestions_status: string | null
           questions_bank_count: number | null
+          slack_posted_at: string | null
+          slack_posted_by: string | null
           questions_contact: string | null
           questions_send_how: string | null
           questions_suggested_count: number | null
@@ -129,6 +131,8 @@ export type Database = {
           questions_doc_status?: string | null
           questions_suggestions_status?: string | null
           questions_bank_count?: number | null
+          slack_posted_at?: string | null
+          slack_posted_by?: string | null
           questions_contact?: string | null
           questions_send_how?: string | null
           questions_suggested_count?: number | null
