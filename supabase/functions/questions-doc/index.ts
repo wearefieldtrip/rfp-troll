@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { addComment, batchUpdate, copyDoc, getDoc } from "./docs.ts";
 import { downloadFile, tidyName, trashFile } from "./google.ts";
-import { countQuestions, cutRequests, fillRequests, parseTemplate, pendingSuggestions, questionStarts, suggestRequests } from "./questions-doc.ts";
+import { countQuestions, cutRequests, fillRequests, parseTemplate, questionStarts, suggestRequests } from "./questions-doc.ts";
 import { selectBankQuestions, type RfpFile } from "./select-bank.ts";
 
 // Provided by the Supabase Edge runtime; keeps a task alive after the response is sent.
@@ -163,10 +163,6 @@ Deno.serve(async (req) => {
     if (typeof sent_on !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(sent_on) || Number.isNaN(Date.parse(sent_on))) return json({ error: "Choose the date it was sent." }, 400);
     const doc = await getDoc(rfp.questions_doc_id).catch((err: Error) => err);
     if (doc instanceof Error) return json({ error: doc.message }, 502);
-    const pending = pendingSuggestions(doc);
-    if (pending > 0) {
-      return json({ error: `${pending} suggestion${pending === 1 ? " is" : "s are"} still waiting in the doc. Accept or reject each one first, so what you send is final.` }, 409);
-    }
 
     const { data: updated, error: updateError } = await supabase
       .from("rfps")

@@ -156,18 +156,3 @@ export function countQuestions(content: DocElement[]): number {
   return count
 }
 
-/** Suggestions nobody has accepted or rejected yet. Sending then would send an unfinished doc. */
-export function pendingSuggestions(doc: unknown): number {
-  const ids = new Set<string>()
-  const walk = (value: unknown) => {
-    if (Array.isArray(value)) return value.forEach(walk)
-    if (value && typeof value === 'object') {
-      for (const [key, inner] of Object.entries(value)) {
-        if ((key === 'suggestedInsertionIds' || key === 'suggestedDeletionIds') && Array.isArray(inner)) inner.forEach((id) => ids.add(String(id)))
-        else walk(inner)
-      }
-    }
-  }
-  walk(doc)
-  return ids.size
-}

@@ -8,7 +8,6 @@ import {
   fillRequests,
   questionStarts,
   parseTemplate,
-  pendingSuggestions,
   suggestRequests,
   type DocElement,
 } from './questions-doc.ts'
@@ -116,10 +115,4 @@ test('questions beyond the library questions go to the end, and nothing gives an
 
 test('counts only top-level questions', () => {
   assert.equal(countQuestions(template()), 4)
-})
-
-test('finds suggestions that are still waiting', () => {
-  assert.equal(pendingSuggestions({ body: { content: [{ paragraph: { elements: [{ textRun: { suggestedInsertionIds: ['a'] } }] } }] } }), 1)
-  assert.equal(pendingSuggestions({ x: [{ suggestedDeletionIds: ['b'] }, { suggestedInsertionIds: ['b', 'c'] }] }), 2)
-  assert.equal(pendingSuggestions({ body: {} }), 0)
 })

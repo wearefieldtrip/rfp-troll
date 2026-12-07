@@ -22,7 +22,7 @@ Starts when the user confirms **Move to Questions**. The confirmation is the per
 ## Mark as sent
 
 - Small confirmation modal asking for the date sent (defaults to today).
-- Refused while any suggestion in the doc is still pending, so what is sent is final.
+- (Changed 2026-12-07.) The app no longer checks that every AI suggestion in the doc has been accepted or rejected. The team decides when the doc is ready, and Mark as sent goes through either way. The question count is read from the doc as it stands at that moment.
 - No PDF is made. The Google Doc stays the record, linked from the card. The number of questions is counted from the doc at that moment. (The `questions_sent_pdf_id` column is unused.) When answers are read, the doc is turned into a PDF on the fly so the AI can see which questions were asked.
 - Status becomes **Questions · Sent**.
 
