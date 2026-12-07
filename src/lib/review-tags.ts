@@ -27,6 +27,8 @@ export type ReviewTags = {
   procurement: string[]
   /** Two letters, or null when the RFP shows none. */
   state: string | null
+  /** The issuer's city as the RFP gives it, or null. */
+  city: string | null
   suggested_new: SuggestedValue[]
 }
 
@@ -39,7 +41,7 @@ export function tagsSchema(lists: TagLists) {
   return {
     type: 'object',
     additionalProperties: false,
-    required: ['client_type', 'sector', 'services', 'topics', 'audiences', 'requirements', 'procurement', 'state', 'suggested_new'],
+    required: ['client_type', 'sector', 'services', 'topics', 'audiences', 'requirements', 'procurement', 'state', 'city', 'suggested_new'],
     properties: {
       client_type: choice(lists.client_type),
       sector: choice(lists.sector),
@@ -49,6 +51,7 @@ export function tagsSchema(lists: TagLists) {
       requirements: choices(lists.requirements),
       procurement: choices(lists.procurement),
       state: str,
+      city: str,
       suggested_new: {
         type: 'array',
         items: {
@@ -71,6 +74,7 @@ export function tagsPrompt(lists: TagLists): string {
   - topics, audiences, requirements: every value the RFP clearly asks for or points to, or an empty list.
   - procurement: the kind of process. Include the document type (RFP, RFI or RFQ) and public or private when clear. Include multi-year, agency of record, pitch round or DBE/WBE preference only when the RFP says so.
   - state: the two-letter US state where the issuer is based, or an empty string.
+  - city: the city where the issuer is based, as the RFP gives it (just the city name, for example "Louisville"), or an empty string. Use the issuer's own address or headquarters, not the place the work will happen or where the proposal is delivered, unless that is all the RFP says.
   - suggested_new: at most ${MAX_SUGGESTED} short values worth adding when something important has no match in a list, each with its group (${SUGGESTABLE.join(', ')}). Usually an empty list.
 
 Tag lists:
@@ -110,6 +114,7 @@ export function buildTags(raw: unknown, lists: TagLists): ReviewTags {
   }
 
   const state = clean(r.state).toUpperCase()
+  const city = clean(r.city)
   return {
     client_type: one('client_type'),
     sector: one('sector'),
@@ -119,6 +124,7 @@ export function buildTags(raw: unknown, lists: TagLists): ReviewTags {
     requirements: many('requirements'),
     procurement: many('procurement'),
     state: /^[A-Z]{2}$/.test(state) ? state : null,
+    city: city && city.length <= 60 ? city : null,
     suggested_new: suggested.slice(0, MAX_SUGGESTED),
   }
 }

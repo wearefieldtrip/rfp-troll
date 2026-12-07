@@ -19,6 +19,7 @@ export type Database = {
           budget_qualifier: string | null
           budget_source: string | null
           budget_wording: string | null
+          city: string | null
           client_name: string | null
           closed_reason: string | null
           created_at: string
@@ -105,6 +106,7 @@ export type Database = {
           budget_qualifier?: string | null
           budget_source?: string | null
           budget_wording?: string | null
+          city?: string | null
           client_name?: string | null
           closed_reason?: string | null
           created_at?: string

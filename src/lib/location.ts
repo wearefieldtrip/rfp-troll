@@ -1,5 +1,5 @@
-// Where the issuer is, for the Location pill. The fit review reports the issuer's state, and it is stored as Geography tags
-// (docs/specs/tagging.md): "Louisville/KY" or "Out of state", plus the two-letter state code. Only the code is used here.
+// Where the issuer is, for the Location pill. The fit review reports the issuer's city (stored on the RFP) and state (stored as
+// Geography tags, docs/specs/tagging.md: "Louisville/KY" or "Out of state", plus the two-letter state code).
 
 const STATES: Record<string, string> = {
   AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
@@ -11,9 +11,18 @@ const STATES: Record<string, string> = {
   VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming', PR: 'Puerto Rico',
 }
 
-/** "Kentucky" for the state tag among an RFP's tags, or null when the RFP has none ("not stated", never "no"). */
-export function locationFromTags(tags: { tag_group: string; value: string }[]): string | null {
-  const code = tags.find((t) => t.tag_group === 'geography' && /^[A-Z]{2}$/.test(t.value))?.value
-  if (!code) return null
-  return STATES[code] ?? code
+/** The state's two-letter code among an RFP's tags, or null. */
+export function stateCodeFromTags(tags: { tag_group: string; value: string }[]): string | null {
+  return tags.find((t) => t.tag_group === 'geography' && /^[A-Z]{2}$/.test(t.value))?.value ?? null
+}
+
+/**
+ * "Louisville, KY" when both are known. With only a state it is spelled out ("Kentucky"); with only a city, the city.
+ * Null with neither: that is "not stated", never "no".
+ */
+export function placeLabel(city: string | null, stateCode: string | null): string | null {
+  const c = city?.trim() || null
+  if (c && stateCode) return `${c}, ${stateCode}`
+  if (c) return c
+  return stateCode ? (STATES[stateCode] ?? stateCode) : null
 }

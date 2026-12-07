@@ -45,7 +45,7 @@ Add to the step 1 output:
 }
 ```
 
-Budget band is worked out from the stated budget. Geography comes from the issuer's state, which the review reports along with the procurement values (document type, public or private, and the flags the RFP states). Values not in a list are dropped; a suggested new value is stored as suggested.
+Budget band is worked out from the stated budget. Geography comes from the issuer's state, which the review reports along with the procurement values (it also reports the issuer's city, kept on the RFP as `rfps.city` and shown with the state in the Location pill, not as a tag; added 2026-12-07) (document type, public or private, and the flags the RFP states). Values not in a list are dropped; a suggested new value is stored as suggested.
 
 ## Storage (Supabase)
 

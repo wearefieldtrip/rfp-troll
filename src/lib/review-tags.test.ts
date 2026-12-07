@@ -67,6 +67,13 @@ test('garbage in gives empty tags', () => {
   }
 })
 
+test('the city is kept as written, or nothing', () => {
+  assert.equal(buildTags({ city: '  Louisville ' }, lists).city, 'Louisville')
+  assert.equal(buildTags({ city: '' }, lists).city, null)
+  assert.equal(buildTags({}, lists).city, null)
+  assert.equal(buildTags({ city: 'x'.repeat(80) }, lists).city, null)
+})
+
 test('budget bands follow the stated amount', () => {
   assert.equal(budgetBand(null, null), 'Not stated')
   assert.equal(budgetBand(40_000, 40_000), 'Under $50K')

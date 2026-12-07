@@ -84,7 +84,7 @@ Always shown, in this order:
 2. **Questions** (see below) · [N days] when a due date exists
 3. **Vendor selected** [date] · [N days]
 4. **Budget** (see below)
-5. **Location** (added 2026-12-07): the issuer's state spelled out (**Location Kentucky**), from the Geography tag the fit review fills in, or **Not stated** when the RFP shows no state. It shows a placeholder while the tags load or a review is running. Only the state is known today, not the city.
+5. **Location** (added 2026-12-07): **Location Louisville, KY**: the issuer's city (read by the fit review, kept on the RFP) and state (the Geography tag). With only one of them, that one shows (a lone state is spelled out, "Kentucky"); with neither, **Not stated**. A placeholder shows while the tags load or a review is running. An RFP reviewed before this existed shows only its state until its fit review is run again.
 6. **Drive folder** (link)
 
 Day counts are calendar days from today to the date. A date that isn't in the RFP shows "Not stated" with no count. There is no separate countdown banner; the day counts live in the pills.

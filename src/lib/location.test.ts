@@ -1,19 +1,23 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { locationFromTags } from './location.ts'
+import { placeLabel, stateCodeFromTags } from './location.ts'
 
-test('the location is the issuer\'s state, spelled out', () => {
+test('the state code is the two-letter geography tag', () => {
   const tags = [
     { tag_group: 'geography', value: 'Louisville/KY' },
     { tag_group: 'geography', value: 'KY' },
     { tag_group: 'sector', value: 'Transit' },
   ]
-  assert.equal(locationFromTags(tags), 'Kentucky')
-  assert.equal(locationFromTags([{ tag_group: 'geography', value: 'Out of state' }, { tag_group: 'geography', value: 'IL' }]), 'Illinois')
+  assert.equal(stateCodeFromTags(tags), 'KY')
+  assert.equal(stateCodeFromTags([{ tag_group: 'geography', value: 'Out of state' }]), null)
+  assert.equal(stateCodeFromTags([{ tag_group: 'sector', value: 'KY' }]), null)
 })
 
-test('no state tag means not stated, and an unknown code is shown as it is', () => {
-  assert.equal(locationFromTags([{ tag_group: 'sector', value: 'Transit' }]), null)
-  assert.equal(locationFromTags([{ tag_group: 'geography', value: 'Out of state' }]), null)
-  assert.equal(locationFromTags([{ tag_group: 'geography', value: 'ZZ' }]), 'ZZ')
+test('the place reads city, state, and falls back to what is known', () => {
+  assert.equal(placeLabel('Louisville', 'KY'), 'Louisville, KY')
+  assert.equal(placeLabel('  Louisville ', 'KY'), 'Louisville, KY')
+  assert.equal(placeLabel(null, 'KY'), 'Kentucky')
+  assert.equal(placeLabel('', 'ZZ'), 'ZZ')
+  assert.equal(placeLabel('Louisville', null), 'Louisville')
+  assert.equal(placeLabel(null, null), null)
 })
