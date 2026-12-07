@@ -39,6 +39,7 @@ export type Database = {
           questions_doc_id: string | null
           questions_doc_status: string | null
           questions_suggestions_status: string | null
+          manual_fields: string[]
           questions_bank_count: number | null
           slack_posted_at: string | null
           slack_posted_by: string | null
@@ -130,6 +131,7 @@ export type Database = {
           questions_doc_id?: string | null
           questions_doc_status?: string | null
           questions_suggestions_status?: string | null
+          manual_fields?: string[]
           questions_bank_count?: number | null
           slack_posted_at?: string | null
           slack_posted_by?: string | null

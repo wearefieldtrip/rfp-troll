@@ -103,13 +103,13 @@ function EstimateTip({ estimate }: { estimate: BudgetEstimate }) {
 }
 
 /** Where the issuer is: city, state. The fit review reports both: the city is on the RFP, the state is a Geography tag. Skeleton while tags load or are being rechecked. */
-function LocationChip({ rfpId, city }: { rfpId: string; city: string | null }) {
+function LocationChip({ rfpId, city, typed }: { rfpId: string; city: string | null; typed: boolean }) {
   const tags = useQuery(rfpTagsQuery(rfpId))
   const reviews = useQuery(rfpReviewsQuery(rfpId))
   if (tags.isPending || reviews.data?.[0]?.status === 'running') return <Skeleton className="h-[30px] w-40 rounded-full" aria-label="Location is loading" />
   const place = placeLabel(city, stateCodeFromTags((tags.data ?? []).flatMap((t) => (t.tag_values ? [t.tag_values] : []))))
   return (
-    <Chip label="Location" title={place ? 'Where the issuer is based, from the fit review' : undefined}>
+    <Chip label="Location" title={place ? (typed ? 'Entered by your team' : 'Where the issuer is based, from the fit review') : undefined}>
       {place ? <span>{place}</span> : <NotStated />}
     </Chip>
   )
@@ -139,6 +139,8 @@ export function KeyFacts({
 
   const proposalTitle = rfp.due_date_source === 'manual' ? 'Entered by your team' : quote(rfp.proposal_due_text)
   const questions = rfp.questions_policy === 'due' ? momentFrom(rfp, 'questions_due') : null
+  const typedByTeam = (field: string) => rfp.manual_fields.includes(field)
+  const team = 'Entered by your team'
   const hasBudget = rfp.budget_min_usd !== null || rfp.budget_max_usd !== null
   const estimate = hasBudget ? null : (rfp.budget_estimate as BudgetEstimate | null)
 
@@ -149,18 +151,18 @@ export function KeyFacts({
         <DateChip label="Proposal due" moment={momentFrom(rfp, 'proposal_due')} deadline={deadlineIsLive('proposal', rfp.status)} title={proposalTitle} />
 
         {rfp.questions_policy === 'not_allowed' ? (
-          <Chip label="Questions" title={quote(rfp.questions_due_text)}>
+          <Chip label="Questions" title={typedByTeam('questions') ? team : quote(rfp.questions_due_text)}>
             Not allowed
           </Chip>
         ) : questions ? (
-          <DateChip label="Questions" moment={questions} prefix="Due " deadline={deadlineIsLive('questions', rfp.status)} title={quote(rfp.questions_due_text)} />
+          <DateChip label="Questions" moment={questions} prefix="Due " deadline={deadlineIsLive('questions', rfp.status)} title={typedByTeam('questions') ? team : quote(rfp.questions_due_text)} />
         ) : (
           <Chip label="Questions">
             <NotStated />
           </Chip>
         )}
 
-        <DateChip label="Vendor selected" moment={momentFrom(rfp, 'vendor_selection')} title={quote(rfp.vendor_selection_text)} />
+        <DateChip label="Vendor selected" moment={momentFrom(rfp, 'vendor_selection')} title={typedByTeam('vendor_selection') ? team : quote(rfp.vendor_selection_text)} />
 
         <Chip
           label="Budget"
@@ -174,7 +176,7 @@ export function KeyFacts({
           )}
         </Chip>
 
-        <LocationChip rfpId={rfp.id} city={rfp.city} />
+        <LocationChip rfpId={rfp.id} city={rfp.city} typed={typedByTeam('location')} />
 
         {rfp.drive_status === 'ready' && rfp.drive_folder_url ? (
           <a

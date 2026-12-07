@@ -33,6 +33,7 @@ type Rfp = {
   created_at: string;
   due_date_source: string | null;
   budget_source: string | null;
+  manual_fields: string[] | null;
 };
 
 const MIME_BY_EXTENSION: Record<string, string> = {
@@ -74,16 +75,19 @@ async function extractDetails(supabase: SupabaseClient, rfp: Rfp, refresh: boole
     const { proposal, questionsPolicy, questions, vendorSelection } = details.dates;
     const { budget } = details;
     // Only when the RFP states no budget: a rough size-based estimate from the issuer's Form 990. Never blocks the rest.
-    const estimate = budget || (refresh && rfp.budget_source === "manual") ? null : await estimateBudget({ ...details.issuer, name: details.issuer.name || rfp.client_name || "" });
-    const keepBudget = refresh && rfp.budget_source === "manual";
-    const keepProposal = refresh && rfp.due_date_source === "manual";
+    // Anything a person typed in Edit details is kept, whether the file was replaced or the names are being read again.
+    const keepBudget = rfp.budget_source === "manual";
+    const keepProposal = rfp.due_date_source === "manual";
+    const typed = new Set(rfp.manual_fields ?? []);
+    const keepQuestions = typed.has("questions");
+    const keepVendor = typed.has("vendor_selection");
+    const estimate = budget || keepBudget ? null : await estimateBudget({ ...details.issuer, name: details.issuer.name || rfp.client_name || "" });
     const patch: Record<string, unknown> = {
       extract_status: "done",
       extract_error: null,
-      questions_policy: questionsPolicy,
+      ...(keepQuestions ? {} : { questions_policy: questionsPolicy, ...momentColumns("questions_due", questions) }),
       ...(keepProposal ? {} : momentColumns("proposal_due", proposal)),
-      ...momentColumns("questions_due", questions),
-      ...momentColumns("vendor_selection", vendorSelection),
+      ...(keepVendor ? {} : momentColumns("vendor_selection", vendorSelection)),
       ...(keepBudget
         ? {}
         : {
@@ -230,7 +234,7 @@ Deno.serve(async (req) => {
 
   const { data: rfp, error } = await supabase
     .from("rfps")
-    .select("id, title, client_name, drive_folder_id, drive_rfp_subfolder_id, extract_status, created_at, due_date_source, budget_source, drive_status, updated_at")
+    .select("id, title, client_name, drive_folder_id, drive_rfp_subfolder_id, extract_status, created_at, due_date_source, budget_source, manual_fields, drive_status, updated_at")
     .eq("id", rfp_id)
     .single();
   if (error || !rfp) return json({ error: "RFP not found" }, 404);

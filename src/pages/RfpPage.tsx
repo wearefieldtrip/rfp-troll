@@ -27,7 +27,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Skeleton } from '@/components/ui/skeleton'
 import { decisionWhat, decisionWhen, decisionWho } from '@/lib/decision-text'
 import { syncRfpFolder } from '@/lib/functions'
-import { momentFrom } from '@/lib/moment-columns'
 import { jobStates, type ReviewState } from '@/lib/progress'
 import { buildHistory } from '@/lib/history'
 import { formatDay } from '@/lib/questions-view'
@@ -267,12 +266,7 @@ export default function RfpPage() {
         <SlackDialog rfpId={id} alreadyPosted={!!data.slack_posted_at} open={dialog === 'slack'} onOpenChange={(open) => setDialog(open ? 'slack' : null)} />
         <ReopenDialog rfpId={id} passed={status === 'closed_passed'} open={dialog === 'reopen'} onOpenChange={(open) => setDialog(open ? 'reopen' : null)} />
         <EditRfpDialog
-          rfp={{
-            id,
-            title: data.title,
-            client_name: data.client_name,
-            proposal: momentFrom(data, 'proposal_due'),
-          }}
+          rfp={data}
           open={dialog === 'edit'}
           onOpenChange={(open) => setDialog(open ? 'edit' : null)}
         />

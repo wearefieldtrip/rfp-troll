@@ -26,3 +26,8 @@ export function placeLabel(city: string | null, stateCode: string | null): strin
   if (c) return c
   return stateCode ? (STATES[stateCode] ?? stateCode) : null
 }
+
+/** Every state for a picker: code and name, in name order. */
+export const STATE_OPTIONS = Object.entries(STATES)
+  .map(([code, name]) => ({ code, name }))
+  .sort((a, b) => a.name.localeCompare(b.name))

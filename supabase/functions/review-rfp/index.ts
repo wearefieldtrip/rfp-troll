@@ -218,12 +218,15 @@ async function runReview(supabase: SupabaseClient, reviewId: string, rfp: Record
 
     const documentBlocks = await buildDocumentBlocks(supabase, docs);
     const today = new Date().toISOString().slice(0, 10);
+    const typed = (rfp.manual_fields as unknown as string[] | null) ?? [];
     const known = [
       `Title: ${rfp.title}`,
       rfp.client_name && `Client (entered by team): ${rfp.client_name}`,
       // Dates and budgets read from the RFP are already in the document. Only what the team typed is new information.
       rfp.due_date_source === "manual" && rfp.proposal_due_at && `Proposal due date (entered by team): ${String(rfp.proposal_due_at).slice(0, 10)}`,
       rfp.budget_source === "manual" && budgetEntered(rfp),
+      typed.includes("questions") && (rfp.questions_policy === "not_allowed" ? "Questions (entered by team): not allowed" : rfp.questions_due_at && `Questions due date (entered by team): ${String(rfp.questions_due_at).slice(0, 10)}`),
+      typed.includes("vendor_selection") && rfp.vendor_selection_at && `Vendor selection date (entered by team): ${String(rfp.vendor_selection_at).slice(0, 10)}`,
     ].filter(Boolean).join("\n");
 
     const client = new Anthropic();
@@ -277,7 +280,7 @@ async function runReview(supabase: SupabaseClient, reviewId: string, rfp: Record
     // The city, when the review found one. A review that finds none leaves what is already there.
     const details: Record<string, string> = {};
     if (summary) details.summary = summary;
-    if (tags.city) details.city = tags.city;
+    if (tags.city && !((rfp.manual_fields as unknown as string[] | null) ?? []).includes("location")) details.city = tags.city;
     if (Object.keys(details).length > 0) await supabase.from("rfps").update(details).eq("id", rfp.id as string);
 
     await supabase
